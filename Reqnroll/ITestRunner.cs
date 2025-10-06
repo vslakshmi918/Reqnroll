@@ -1,0 +1,41 @@
+using System;
+using System.Threading.Tasks;
+
+namespace Reqnroll
+{
+    public interface ITestRunner
+    {
+        /// <summary>
+        /// The ID of the parallel test worker processing the current scenario.
+        /// </summary>
+        string TestWorkerId { get; }
+        FeatureContext FeatureContext { get; }
+        ScenarioContext ScenarioContext { get; }
+        ITestThreadContext TestThreadContext { get; }
+
+        [Obsolete("TestWorkerId is now managed by Reqnroll internally - Method will be removed in v3")]
+        void InitializeTestRunner(string testWorkerId);
+
+        Task OnTestRunStartAsync();
+        Task OnTestRunEndAsync();
+
+        Task OnFeatureStartAsync(FeatureInfo featureInfo);
+        Task OnFeatureEndAsync();
+
+        void OnScenarioInitialize(ScenarioInfo scenarioInfo, RuleInfo ruleInfo);
+        Task OnScenarioStartAsync();
+
+        Task CollectScenarioErrorsAsync();
+        Task OnScenarioEndAsync();
+
+        Task SkipScenarioAsync();
+
+        Task GivenAsync(string text, string multilineTextArg, Table tableArg, string keyword = null);
+        Task WhenAsync(string text, string multilineTextArg, Table tableArg, string keyword = null);
+        Task ThenAsync(string text, string multilineTextArg, Table tableArg, string keyword = null);
+        Task AndAsync(string text, string multilineTextArg, Table tableArg, string keyword = null);
+        Task ButAsync(string text, string multilineTextArg, Table tableArg, string keyword = null);
+
+        void Pending();
+    }
+}

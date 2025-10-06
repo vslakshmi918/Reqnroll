@@ -1,0 +1,113 @@
+﻿<Project>
+
+  <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" />
+  <Import Project="build/Reqnroll.Tools.MsBuild.Generation.OwnTests.props" />
+
+  <PropertyGroup>
+    <TargetFrameworks>net8.0</TargetFrameworks>
+    <AssemblyName>Reqnroll.Specs</AssemblyName>
+    <AssemblyOriginatorKeyFile>$(Reqnroll_KeyFile)</AssemblyOriginatorKeyFile>
+    <SignAssembly>false</SignAssembly>
+    <PublicSign>$(Reqnroll_PublicSign)</PublicSign>
+    <PackageId>Reqnroll.Specs</PackageId>
+    <GenerateRuntimeConfigurationFiles>true</GenerateRuntimeConfigurationFiles>
+    <AddSyntheticProjectReferencesForSolutionDependencies>false</AddSyntheticProjectReferencesForSolutionDependencies>
+    <Reqnroll_DeleteCodeBehindFilesOnCleanRebuild>true</Reqnroll_DeleteCodeBehindFilesOnCleanRebuild>
+    <RunPostBuildEvent>Always</RunPostBuildEvent>
+    <NoWarn>$(NoWarn);CS2002</NoWarn>
+    <EnableWindowsTargeting>false</EnableWindowsTargeting>
+
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Remove=".\TestFiles\**\*" />
+
+    <EmbeddedResource Include=".\Drivers\Templates\**\*" />
+    <EmbeddedResource Include=".\TestFiles\**\*" />
+
+    <None Include="App.config" />
+
+    <Compile Remove="NuGetPackageVersion.template.cs" />
+    <None Include="NuGetPackageVersion.template.cs" />
+    <ReqnrollFeatureFiles Remove="TestFiles/**/*.feature" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\TestProjectGenerator\Reqnroll.TestProjectGenerator\Reqnroll.TestProjectGenerator.csproj" />
+    <ProjectReference Include="..\..\Plugins\Reqnroll.MSTest.ReqnrollPlugin\Reqnroll.MSTest.ReqnrollPlugin.csproj" />
+    <ProjectReference Include="..\..\Reqnroll.Parser\Reqnroll.Parser.csproj" />
+    <ProjectReference Include="..\..\Reqnroll.Utils\Reqnroll.Utils.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="GitHubActionsTestLogger" Version="2.4.1" Condition="'$(REQNROLL_TEST_PIPELINEMODE)' == 'true'">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+    <!--
+    <PackageReference Include="MSBuild.AdditionalTasks" Version="*" />
+    -->
+    <PackageReference Include="Moq" Version="4.20.72" />
+    <PackageReference Include="MSTest" Version="3.8.2" />
+    <PackageReference Include="MSTest.TestAdapter" Version="3.10.2" />
+    <PackageReference Include="MSTest.TestFramework" Version="3.10.2" />
+    <PackageReference Include="NUnit" Version="4.4.0" />
+    <PackageReference Include="Selenium.WebDriver" Version="4.34.0" />
+  </ItemGroup>
+
+  <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" />
+
+  <Target Name="WriteNuGetVersion" AfterTargets="GetBuildVersion" BeforeTargets="BeforeCompile" Condition="$(DesignTimeBuild) != 'true' OR '$(BuildingProject)' == 'true'">
+    <ReplaceTextInFileTask InputFile="$(ProjectDir)\\NuGetPackageVersion.template.cs" OutputFile="$(ProjectDir)\\NuGetPackageVersion.cs" TextToReplace="NUGET_VERSION" TextToReplaceWith="$(PackageVersion)" WriteOnlyWhenChanged="true" />
+
+    <ItemGroup>
+      <Compile Include="$(ProjectDir)\\NuGetPackageVersion.cs" />
+    </ItemGroup>
+  </Target>
+
+  <!--
+  <Target Name="PreBuild">
+    <MSBuild Projects="..\..\Reqnroll.Tools.MsBuild.Generation\Reqnroll.Tools.MsBuild.Generation.csproj" ContinueOnError="false" Properties="TargetFramework=$(_Reqnroll_Needed_MSBuildGenerator)" />
+    <MSBuild Projects="..\..\Plugins\Reqnroll.MSTest.Generator.ReqnrollPlugin\Reqnroll.MSTest.Generator.ReqnrollPlugin.csproj" ContinueOnError="false" Properties="TargetFramework=netstandard2.0" />
+  </Target>
+-->
+
+  <!-- ✅ Replace old PreBuild with conditional one -->
+  <Target Name="PreBuild" Condition="'$(TargetFramework)' == 'net462'">
+    <MSBuild Projects="..\..\Reqnroll.Tools.MsBuild.Generation\Reqnroll.Tools.MsBuild.Generation.csproj"
+             ContinueOnError="false"
+             Properties="TargetFramework=$(_Reqnroll_Needed_MSBuildGenerator)" />
+    <MSBuild Projects="..\..\Plugins\Reqnroll.MSTest.Generator.ReqnrollPlugin\Reqnroll.MSTest.Generator.ReqnrollPlugin.csproj"
+             ContinueOnError="false"
+             Properties="TargetFramework=netstandard2.0" />
+  </Target>
+  
+  
+  <ItemGroup>
+    <ReqnrollGeneratorPlugins Include="$(MSBuildThisFileDirectory)..\..\Plugins\Reqnroll.MSTest.Generator.ReqnrollPlugin\bin\$(Configuration)\netstandard2.0\Reqnroll.MSTest.Generator.ReqnrollPlugin.dll" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Windows.SDK.Contracts" Version="10.0.26100.4948" ExcludeAssets="all" />
+    <PackageReference Include="MSBuild.AdditionalTasks" Version="0.1.36" PrivateAssets="all" />
+  </ItemGroup>
+
+
+
+
+
+  <Import Project="..\..\Reqnroll.Tools.MsBuild.Generation\build\Reqnroll.Tools.MsBuild.Generation.targets" />
+  <!-- has to be before the PropertyGroup change-->
+  <Import Project="..\..\Plugins\Reqnroll.MSTest.Generator.ReqnrollPlugin\build\Reqnroll.MsTest.targets" />
+  <!-- has to be before the PropertyGroup change-->
+  <PropertyGroup>
+    <BuildDependsOn>
+      PreBuild;
+      $(BuildDependsOn)
+    </BuildDependsOn>
+    <RebuildDependsOn>
+      PreBuild;
+      $(RebuildDependsOn)
+    </RebuildDependsOn>
+  </PropertyGroup>
+
+</Project>
